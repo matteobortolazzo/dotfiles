@@ -8,15 +8,50 @@
 # this keeps every table except [keys]/[keys.*]/[[keys.command]], which the
 # dotfiles own, and appends ours. Validate with `herdr config check`; a clash
 # with a Herdr default shows up there as "disabled keys.<action>".
+#
+# [ui] and [theme] are shared: the settings menu writes them too, so only single
+# keys are pinned there (the `pin` table below):
+#   ui.prompt_new_tab_name = false  new tabs skip the name prompt
+#                                   (rename later with prefix+shift+t)
+#   theme.name = "terminal"         UI colors follow Ghostty's ANSI palette,
+#                                   i.e. Glassmorphic Dark
+# Each is injected under the table's existing header, or the table is appended,
+# never a second header for the same table, which would be a TOML error.
 set -eu
 
 awk '
+  BEGIN {
+    order[1] = "ui";    pin["ui"] = "prompt_new_tab_name = false"
+    order[2] = "theme"; pin["theme"] = "name = \"terminal\""
+  }
   /^[[:space:]]*\[/ {
     header = $0
     sub(/^[[:space:]]*\[+[[:space:]]*/, "", header)
     skip = (header ~ /^keys([[:space:]]*[].]|$)/)
+    table = header
+    sub(/[[:space:]]*\].*$/, "", table)
+    if ((table in pin) && header !~ /^[^]]*\]\]/) {
+      print
+      print pin[table]
+      seen[table] = 1
+      split(pin[table], kv, " ")
+      pinned_key = kv[1]
+      next
+    }
+    pinned_key = ""
+  }
+  pinned_key != "" {
+    line = $0
+    sub(/^[[:space:]]*/, "", line)
+    if (index(line, pinned_key) == 1 && substr(line, length(pinned_key) + 1) ~ /^[[:space:]]*=/) next
   }
   !skip
+  END {
+    for (i = 1; i in order; i++) {
+      t = order[i]
+      if (!(t in seen)) printf "\n[%s]\n%s\n", t, pin[t]
+    }
+  }
 ' | awk 'NF { blank = 0 } !NF { if (blank++) next } { print }' | sed -e :a -e '/^\n*$/{$d;N;ba' -e '}'
 
 cat <<'EOF'
