@@ -37,6 +37,14 @@ if command -v dockerd >/dev/null 2>&1; then
   sudo usermod -aG docker "$USER"
 fi
 
+# Linger: WSL often starts the shell without a logind session, so
+# /run/user/$UID is never created even though XDG_RUNTIME_DIR points there.
+# `fnm env` then fails to create its multishell symlink, PATH falls through to
+# the pacman nodejs (a prettier dependency, no npm), and ssh-agent.socket has
+# nowhere to live. Lingering starts user@$UID at boot, which creates the dir.
+sudo loginctl enable-linger "$USER" 2>/dev/null \
+  || echo "systemd not active yet — run 'sudo loginctl enable-linger $USER' after wsl --shutdown"
+
 # SSH agent, Linux-side: plain ssh-agent rather than a bridge to the Windows
 # 1Password agent. The socket unit starts it on first connect;
 # .zshrc points SSH_AUTH_SOCK at $XDG_RUNTIME_DIR/ssh-agent.socket, which is
