@@ -41,5 +41,24 @@ fi
 # these are already loaded on the host. See system/docker/ for details.
 install_system_file "$src_dir/modules-load-docker-iptables.conf" \
   /etc/modules-load.d/docker-iptables.conf || true
-sudo modprobe ip_tables iptable_nat ip6_tables ip6table_nat nf_nat
+#
+# Load only what is not there yet. After a kernel upgrade pacman removes the
+# running kernel's /lib/modules tree, so until the reboot modprobe fails for
+# every module — even the ones already loaded. That is not worth aborting the
+# apply for: modules-load.d above loads them on the next boot anyway.
+missing=()
+for mod in ip_tables iptable_nat ip6_tables ip6table_nat nf_nat; do
+  [ -d "/sys/module/$mod" ] || missing+=("$mod")
+done
+if [ "${#missing[@]}" -gt 0 ]; then
+  # -a: without it modprobe takes everything after the first name as
+  # parameters for that module, not as more modules to load.
+  if ! sudo modprobe -a "${missing[@]}"; then
+    if [ -d "/lib/modules/$(uname -r)" ]; then
+      exit 1
+    fi
+    echo "warning: no module tree for the running kernel $(uname -r);" \
+      "reboot to load: ${missing[*]}" >&2
+  fi
+fi
 {{ end -}}
