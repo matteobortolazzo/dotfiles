@@ -439,9 +439,19 @@ window-rule {
 // variable-refresh-rate: DP-1 is `on-demand=true`, which turns VRR on only
 // while a window matched by this property is on screen. Without it the
 // Odyssey reports "supported, disabled" in `niri msg outputs` mid-race.
+//
+// AC (244210) is excluded from open-fullscreen: with Content Manager replacing
+// its launcher, every CM dialog and dropdown is also a steam_app_244210
+// toplevel, and forcing those fullscreen breaks CM's menus. acs.exe goes
+// fullscreen by itself from AC's own video settings.
 window-rule {
     match app-id=r#"^steam_app_\d+$"#
+    exclude app-id=r#"^steam_app_244210$"#
     open-fullscreen true
+}
+
+window-rule {
+    match app-id=r#"^steam_app_\d+$"#
     variable-refresh-rate true
 }
 
