@@ -93,6 +93,12 @@ FNM_PATH="$HOME/.local/share/fnm"
 [ -d "$FNM_PATH" ] && export PATH="$FNM_PATH:$PATH"
 command -v fnm >/dev/null && eval "$(fnm env --use-on-cd --shell zsh)"
 
+# Over SSH the 1Password desktop app is unreachable, and with app integration
+# on, `op` refuses to fall back ("cannot connect to 1Password app"). Turn the
+# integration off for SSH shells so `op account add` / `eval "$(op signin)"`
+# use a plain CLI session instead.
+[ -n "$SSH_CONNECTION" ] && export OP_BIOMETRIC_UNLOCK_ENABLED=false
+
 # Custom environment variables
 if [ -f ~/.config/environment ]; then
     source ~/.config/environment

@@ -133,33 +133,30 @@ and the upstream references used for this update.
 ### 1Password (secrets + SSH agent)
 
 Secrets in `~/.config/environment` (mode `0600`) and the SSH agent come from 1Password.
-`.chezmoiignore` checks both `op signin --raw` and `op vault list` and, when either fails,
-ignores `~/.config/environment` entirely — chezmoi leaves the existing file alone rather
-than rewriting it without secrets, and warns on stderr. The rest of the apply completes.
-Re-run `chezmoi apply` once `op` is signed in to fill the file in.
-Open and unlock 1Password and enable **Settings → Developer → Integrate with
-1Password CLI** for a local apply. To deliberately leave secrets alone, run
-`chezmoi apply --skip-secrets`.
-
-`[onepassword] mode = "account"` needs an unlocked 1Password **desktop app** in the calling
-session, so over SSH the secrets never resolve by design: apply completes, `~/.config/environment`
-stays as it was, and it refreshes on the next apply from a local session. See
-[`docs/headless.md`](docs/headless.md).
+Every profile runs `[onepassword] mode = "account"` with `prompt = false`: chezmoi never
+signs in itself, and `op` uses either an unlocked **desktop app** (enable **Settings →
+Developer → Integrate with 1Password CLI**) or an `OP_SESSION_*` from `eval "$(op signin)"`
+in the same shell. The second path is how secrets resolve over SSH, on WSL, and on a Mac
+whose app integration is blocked:
 
 ```bash
 # Arch (installed automatically by the package lists)  /  macOS: via Brewfile
-op signin
+op account add                          # once, where the app isn't reachable
+eval "$(op signin)" && chezmoi apply
 ```
+
+`.chezmoiignore` checks `op vault list` and, when it fails, ignores `~/.config/environment`
+and `~/.config/velka` entirely: chezmoi leaves the existing files alone rather than
+rewriting them without secrets, and warns on stderr. The rest of the apply completes.
+To deliberately leave secrets alone, run `chezmoi apply --skip-secrets`. See
+[`docs/headless.md`](docs/headless.md). A config created before `prompt = false` became
+universal needs `chezmoi init` once to pick it up.
 
 Enable the SSH agent in the 1Password desktop app: **Settings → Developer → SSH Agent**.
 
 On **WSL** there is no 1Password agent to talk to: the Linux app isn't installed, and no bridge to the Windows one is set up. That profile uses the plain OpenSSH agent instead — `ssh-agent.socket` (enabled by `run_once_after_60-wsl.sh`) with `SSH_AUTH_SOCK` set in `.zshrc`, so `AddKeysToAgent yes` loads a key from `~/.ssh` on first use. Git over HTTPS is unaffected: it authenticates through `gh auth git-credential`.
 
-Secrets on WSL come from a plain CLI session instead, since `op signin` without the app prompts for the account password on every call. The WSL profile sets `[onepassword] prompt = false` and `.chezmoiignore` probes with `op whoami` (which never prompts), so sign in and apply from the same shell:
-
-```bash
-eval "$(op signin)" && chezmoi apply
-```
+Secrets on WSL always come from the `eval "$(op signin)"` session above, since there is no app.
 
 ## Day-to-day commands
 

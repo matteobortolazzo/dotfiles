@@ -99,27 +99,35 @@ at all, and that trades away the on-demand desktop.
 
 ## Applying dotfiles over SSH
 
-`chezmoi apply` completes over SSH, but it does **not** refresh
-`~/.config/environment`. The secrets template reads every value through
-`onepasswordRead`, and `.chezmoi.toml.tmpl` pins `[onepassword] mode = "account"`,
-which authenticates against an unlocked 1Password **desktop app** in the caller's
-session. There is no such app on the other end of an SSH connection, so `op` sits
-on an authorization prompt nobody can answer and fails after 60s.
+The secrets template reads every value through `onepasswordRead`, and
+`.chezmoi.toml.tmpl` pins `[onepassword] mode = "account"` with `prompt = false`.
+chezmoi never runs `op signin` itself; each `op read` uses whatever the calling
+shell can reach: an unlocked 1Password **desktop app**, or an `OP_SESSION_*`
+session exported by `eval "$(op signin)"`. Over SSH there is no desktop app, so
+sign the CLI in and apply from the same shell:
 
-`.chezmoiignore` checks `op signin --raw` (the handshake chezmoi uses) followed by
-`op vault list`, bounded together by `timeout 5` or Homebrew's `gtimeout 5`.
-Both outputs are discarded; the sign-in command can return a session token.
-Checking vault listing alone can pass while chezmoi's subsequent sign-in fails.
-The guard ignores the target when either check fails, so the
-existing file is left untouched and everything after it — including the
+```bash
+op account add            # once per box: sign-in address, email, Secret Key
+eval "$(op signin)" && chezmoi apply
+```
+
+The session lasts 30 minutes of inactivity and only exists in that shell.
+With the app integration on, `op` otherwise refuses to fall back to a CLI
+account ("cannot connect to 1Password app, make sure it is running"); `.zshrc`
+exports `OP_BIOMETRIC_UNLOCK_ENABLED=false` whenever `$SSH_CONNECTION` is set,
+which turns the integration off for that shell.
+
+`.chezmoiignore` checks `op vault list`, bounded by `timeout 5` or Homebrew's
+`gtimeout 5`, with stdin closed and output discarded. When it fails (no app, no
+session) the guard ignores `~/.config/environment` and `~/.config/velka`, so the
+existing files are left untouched and everything after them — including the
 `run_once_after_*` scripts — still runs. A warning says so on stderr. Naming the
 file explicitly (`chezmoi apply ~/.config/environment`) reports `not managed`,
 which is the same answer.
 
-Secrets refresh on the next `chezmoi apply` from a local session at the desk. A
-service account (`OP_SERVICE_ACCOUNT_TOKEN` with `[onepassword] mode = "service"`)
-would make them resolve headlessly too, at the cost of a long-lived vault token
-sitting on the box; that trade was deliberately declined.
+A service account (`OP_SERVICE_ACCOUNT_TOKEN` with `[onepassword] mode = "service"`)
+would make secrets resolve with no sign-in at all, at the cost of a long-lived
+vault token sitting on the box; that trade was deliberately declined.
 
 For a local apply, open and unlock 1Password and enable **Settings → Developer →
 Integrate with 1Password CLI**. Keep the app available until apply finishes: the

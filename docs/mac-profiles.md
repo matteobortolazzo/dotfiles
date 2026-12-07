@@ -37,8 +37,9 @@ apply cycle reinstalls removed toolchains instead of remembering an old
 
 Secrets (`~/.config/environment`, the Capgo OTA keys under
 `~/.config/velka/capgo/`, the Android upload keystore) render only when
-`.chezmoiignore`'s probe — `op signin --raw && op vault list` — succeeds
-through the 1Password desktop app integration. On macOS that integration
+`.chezmoiignore`'s probe — `op vault list` — succeeds, either through the
+1Password desktop app integration or through an `eval "$(op signin)"`
+session in the same shell. On macOS that integration
 talks to the app over files in its group container
 (`~/Library/Group Containers/2BUA8C4S2C.com.1password/`), and macOS blocks
 that folder unless the terminal (Ghostty) has permission to access other
@@ -52,9 +53,11 @@ Fix: System Settings → Privacy & Security → **Full Disk Access**, add Ghostt
 restart it, then check with `op vault list` and run `chezmoi apply`. (Clicking
 Allow on the "access data from other apps" prompt is enough if it shows up;
 `tccutil reset SystemPolicyAppData com.mitchellh.ghostty` brings back an
-answer that was previously denied.) Don't use `op account add` as a
-workaround: the probe runs with stdin closed, so a password-only account can
-never pass it.
+answer that was previously denied.)
+
+Workaround without the app: `op account add` once, then
+`eval "$(op signin)" && chezmoi apply` from the same shell. chezmoi runs with
+`[onepassword] prompt = false`, so it reuses that session instead of prompting.
 
 ## Reclaim space after switching to minimal
 
