@@ -68,4 +68,5 @@ audio/x-m4a=mpv.desktop
 audio/mp4=mpv.desktop
 x-scheme-handler/jetbrains=jetbrainsd.desktop
 x-scheme-handler/claude-cli=claude-code-url-handler.desktop
+x-scheme-handler/acmanager=Assetto Corsa.desktop
 
