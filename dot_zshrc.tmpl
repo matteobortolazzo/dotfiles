@@ -178,3 +178,12 @@ function y() {
 	rm -f -- "$tmp"
 }
 {{ end -}}
+{{ if eq .chezmoi.os "linux" }}
+# Keep bare Codex launches attached to their Linux tmux pane for cenci status.
+codex() {
+    if [ "$#" -eq 0 ] && [ -n "${TMUX:-}" ] && [ -n "${TMUX_PANE:-}" ]; then
+        set -- --no-daemon
+    fi
+    command codex "$@"
+}
+{{ end -}}
