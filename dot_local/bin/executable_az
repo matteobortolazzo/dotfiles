@@ -19,4 +19,14 @@ if [ ! -x "$win_az" ]; then
   echo "az: install it on Windows: winget install -e --id Microsoft.AzureCLI" >&2
   exit 127
 fi
+# A Windows process sees only the WSL variables named in WSLENV. Forward the
+# azure-devops extension's PAT (from ~/.config/environment), or `az devops` /
+# `az boards` / `az repos` report it missing even though the shell has it.
+if [ -n "${AZURE_DEVOPS_EXT_PAT:-}" ]; then
+  case ":${WSLENV:-}:" in
+    *:AZURE_DEVOPS_EXT_PAT:*) ;;
+    *) WSLENV="${WSLENV:+$WSLENV:}AZURE_DEVOPS_EXT_PAT"; export WSLENV ;;
+  esac
+fi
+
 exec "$win_az" "$@"
