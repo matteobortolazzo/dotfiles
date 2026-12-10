@@ -76,6 +76,8 @@ pkg_ups="$src/arch-ups.txt"
 {{ if eq .profile "wsl" -}}
 # wl-clipboard: WSLg exposes a Wayland display, giving nvim/tmux-yank a
 # working clipboard provider. tailscale: enabled by 23-tailscale.
-sudo pacman -S --needed --noconfirm docker docker-buildx docker-compose wl-clipboard tailscale
+# noto-fonts-emoji: the Herdr app (43-herdr) renders through fontconfig, and
+# WSL has no emoji font otherwise, so emoji in its terminals show as blanks.
+sudo pacman -S --needed --noconfirm docker docker-buildx docker-compose wl-clipboard tailscale noto-fonts-emoji
 {{ end -}}
 {{ end -}}
