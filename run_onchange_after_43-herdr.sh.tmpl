@@ -11,7 +11,7 @@ if ! command -v herdr-core >/dev/null 2>&1 && [ ! -x "$HOME/.local/bin/herdr-cor
   curl -fsSL https://releases.herdr.dev/core/install.sh | sh
 fi
 
-{{ if and (eq .profile "main" "mac") (not (dig "headless" false .)) -}}
+{{ if and (eq .profile "main" "mac" "wsl") (not (dig "headless" false .)) -}}
 if ! command -v herdr-app >/dev/null 2>&1 \
     && [ ! -x "$HOME/.local/bin/herdr-app" ] \
     && [ ! -x "$HOME/Applications/Herdr.app/Contents/MacOS/Herdr" ] \
@@ -19,5 +19,18 @@ if ! command -v herdr-app >/dev/null 2>&1 \
   # Also installs the desktop launcher; core is installed independently above.
   curl -fsSL https://releases.herdr.dev/app/install.sh | sh
 fi
+{{ if eq .profile "wsl" -}}
+
+# WSLg builds the Windows Start menu ("Herdr (<distro>)") only from the distro's
+# /usr/share/applications and resolves icons from /usr/share/icons; the
+# installer's ~/.local/share copies are invisible to it. Mirror them, and only
+# reach for sudo when something changed.
+data=${XDG_DATA_HOME:-$HOME/.local/share}
+for rel in applications/herdr-app.desktop icons/hicolor/scalable/apps/herdr-app.svg; do
+  if [ -f "$data/$rel" ] && ! cmp -s "$data/$rel" "/usr/share/$rel"; then
+    sudo install -Dm644 "$data/$rel" "/usr/share/$rel"
+  fi
+done
+{{ end -}}
 {{ end -}}
 {{ end -}}

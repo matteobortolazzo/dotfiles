@@ -73,8 +73,10 @@ ssh mborto@<desktop-LAN-IP>  # OpenSSH using an authorized key
 ## Herdr desktop, headless and mobile
 
 `43-herdr` installs Herdr TUI and `herdr-core` (`hc`) on Linux and macOS, including
-headless hosts and WSL. Native Linux and Mac hosts additionally receive the desktop
-app unless `headless = true`. Each installer is skipped when its binary is already
+headless hosts and WSL. Linux (WSL included) and Mac hosts additionally receive
+the desktop app unless `headless = true`. On WSL the launcher and icon are also
+copied into `/usr/share` (sudo, only when they changed): WSLg builds its Windows
+Start menu entry, **Herdr (archlinux)**, from there and ignores `~/.local/share`. Each installer is skipped when its binary is already
 installed. Installation uses the official release installers, which verify their
 downloaded binaries; upgrades remain explicit.
 
@@ -116,7 +118,7 @@ not provide the TUI's full workspace interface.
 
 ## Laptop keyboard: Ctrl+S and tmux-style keys
 
-Native graphical hosts receive the official Herdr tmux-prefix example under the
+Graphical hosts, WSL included, receive the official Herdr tmux-prefix example under the
 dotfiles-owned name `dotfiles-prefix`, rebound to match `tmux.conf`: `Ctrl+S`
 prefix, 500 ms repeat window. The popup shows the bindings; `?` expands the
 list and Escape cancels.
@@ -152,7 +154,7 @@ The `modify_keys.json.tmpl` merge preserves existing key bindings and adds the
 prefix. Fresh installs are seeded from upstream Linux/macOS default key files
 retrieved on 2026-11-10. Herdr treats customized key files as user-owned, so new
 upstream shortcuts need merging into these snapshots when updating the app.
-Headless hosts and WSL skip this graphical configuration. The upstream mod's
+Headless hosts skip this graphical configuration. The upstream mod's
 Apache-2.0 license is included alongside it.
 
 ## Diagnose a failed phone connection

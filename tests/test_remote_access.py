@@ -31,6 +31,9 @@ binary = {
 print('mkdir -p "$HOME/.local/bin"')
 print("printf '#!/bin/sh\\nexit 0\\n' > \"$HOME/.local/bin/" + binary + '"')
 print('chmod +x "$HOME/.local/bin/' + binary + '"')
+if binary == "herdr-app":
+    print('mkdir -p "$HOME/.local/share/applications"')
+    print('echo "[Desktop Entry]" > "$HOME/.local/share/applications/herdr-app.desktop"')
 '''
 
 FAKE_TAILSCALE = r'''
@@ -58,6 +61,16 @@ Path(os.environ["SSH_TEST_STATE"]).touch()
 '''
 
 
+FAKE_INSTALL_SUDO = r'''
+import json
+import os
+import sys
+
+with open(os.environ["SUDO_CALLS"], "a") as log:
+    log.write(json.dumps(sys.argv[1:]) + "\n")
+'''
+
+
 class BootstrapTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -66,7 +79,7 @@ class BootstrapTests(unittest.TestCase):
         self.bin = self.root / "tools"
         self.bin.mkdir()
         # Avoid picking up the real installed herdr or sudo from the test host.
-        for name in ("sh", "mkdir", "chmod", "jq"):
+        for name in ("sh", "mkdir", "chmod", "jq", "cmp"):
             (self.bin / name).symlink_to(shutil.which(name))
         self.env = {**os.environ, "HOME": str(self.root), "PATH": str(self.bin),
                     "BOOTSTRAP_CALLS": str(self.root / "calls"),
@@ -82,10 +95,11 @@ class BootstrapTests(unittest.TestCase):
                               input=render(name, profile, **roles),
                               text=True, capture_output=True, env=self.env)
 
-    def test_herdr_installs_core_without_gui_on_headless_and_wsl(self):
+    def test_herdr_installs_core_and_gui_unless_headless(self):
         self.fake("curl", FAKE_CURL)
+        self.fake("sudo", "")
         for profile, roles, gui in (
-            ("main", {"headless": True}, False), ("wsl", {}, False),
+            ("main", {"headless": True}, False), ("wsl", {}, True),
             ("main", {}, True), ("mac", {"macMode": "minimal"}, True),
             ("mac", {"macMode": "full-dev"}, True),
         ):
@@ -102,6 +116,20 @@ class BootstrapTests(unittest.TestCase):
                 result = self.run_script("run_onchange_after_43-herdr.sh.tmpl", profile, **roles)
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual((self.root / "calls").read_text(), calls)
+
+    def test_wsl_mirrors_launcher_for_wslg_start_menu(self):
+        self.fake("curl", FAKE_CURL)
+        self.fake("sudo", FAKE_INSTALL_SUDO)
+        sudo_calls = self.root / "sudo-calls"
+        self.env["SUDO_CALLS"] = str(sudo_calls)
+        for profile in ("main", "mac", "wsl"):
+            with self.subTest(profile=profile):
+                result = self.run_script("run_onchange_after_43-herdr.sh.tmpl", profile)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(sudo_calls.exists(), profile == "wsl")
+        launcher = str(self.root / ".local/share/applications/herdr-app.desktop")
+        self.assertIn(["install", "-Dm644", launcher, "/usr/share/applications/herdr-app.desktop"],
+                      [json.loads(c) for c in sudo_calls.read_text().splitlines()])
 
     def test_failed_core_download_is_retryable(self):
         self.fake("curl", FAKE_CURL)

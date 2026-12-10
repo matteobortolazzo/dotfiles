@@ -57,7 +57,7 @@ class ConfigTests(unittest.TestCase):
                 self.assertEqual(".config/niri/config.kdl" in targets, profile == "main")
                 self.assertEqual(".config/sunshine" in targets, profile == "main" and gaming)
                 self.assertEqual(".config/herdr-app/mods/dotfiles-prefix/main.js" in targets,
-                                 profile != "wsl" and not headless)
+                                 not headless)
 
     def test_scripts_render_and_parse_for_all_profiles(self):
         for profile, roles in [
