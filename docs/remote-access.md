@@ -126,6 +126,7 @@ list and Escape cancels.
 | After Ctrl+S | Action |
 | --- | --- |
 | `c` | New tab |
+| `s` | New space |
 | `h`, `\|` or `%` / `v`, `-` or `"` | Split right / down |
 | Arrows | Focus another pane |
 | `n` / `p` | Next / previous tab |

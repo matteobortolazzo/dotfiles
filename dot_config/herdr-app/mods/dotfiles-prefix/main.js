@@ -12,6 +12,7 @@ import { closeOverlay, focused, hc, nextCommand, props, run, theme } from "herdr
 const REPEAT_MS = 500;
 const BINDINGS = [
   ["c", "New tab", "tab.new"],
+  ["s", "New space", "space.new"],
   ["h", "Split right", "pane.split", { direction: "right" }],
   ["|", "Split right", "pane.split", { direction: "right" }],
   ["v", "Split down", "pane.split", { direction: "down" }],
