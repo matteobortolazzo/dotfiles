@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | Native Linux (`main`) | Tailscale SSH, with the Linux username | OpenSSH with an authorized key on the trusted LAN, or local console |
 | macOS | Tailscale networking + key-based Remote Login | Remote Login over the LAN, or local console |
-| WSL | Outbound SSH client over Tailscale | No inbound SSH daemon configured |
+| WSL | Tailscale SSH (tailscaled inside the distro), with the WSL username; only while the distro runs | Local console on the Windows host; no OpenSSH daemon |
 | Android | Tailscale networking + Herdr connecting to Linux over SSH | Keep another client or local console available |
 
 Tailscale provides the network path. Tailscale SSH additionally authenticates
@@ -69,6 +69,34 @@ change the tailnet's centrally managed policy; enabling the host is separate.
 ssh mborto@amd-desktop       # Tailscale SSH through MagicDNS
 ssh mborto@<desktop-LAN-IP>  # OpenSSH using an authorized key
 ```
+
+## WSL hosts
+
+`24-tailscale-ssh` enables Tailscale SSH on WSL as well. tailscaled runs inside
+the distro (`23-tailscale`), so the distro is its own tailnet node, named after
+the Windows computer; check with `tailscale status`. Connect with the **WSL**
+username, which need not match the Windows one.
+
+WSL stops an idle distro, and tailscaled with it: the node then shows offline
+and nothing can connect. Keep it running with a Windows scheduled task that
+starts at logon (PowerShell, adjust the distro name from `wsl -l`):
+
+```powershell
+$a = New-ScheduledTaskAction -Execute wsl.exe -Argument '-d archlinux --exec sleep infinity'
+$t = New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME
+$s = New-ScheduledTaskSettingsSet -ExecutionTimeLimit 0 -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
+Register-ScheduledTask -TaskName 'WSL keep-alive' -Action $a -Trigger $t -Settings $s
+```
+
+The Windows host must also be awake; a sleeping laptop is unreachable.
+
+## First connection: host key prompt
+
+The first SSH connection to each host (from `ssh`, `hc` or the Herdr apps)
+asks you to trust its host key. That is expected and happens once per client
+and host. Under Tailscale SSH the key is tailscaled's own, not OpenSSH's, so it
+also changes if the node's Tailscale state is reset (re-install, `tailscale
+logout`); compare with `tailscale status` before accepting a changed key.
 
 ## Herdr desktop, headless and mobile
 

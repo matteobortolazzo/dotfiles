@@ -141,14 +141,18 @@ class BootstrapTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertTrue((self.root / ".local/bin/herdr-core").exists())
 
-    def test_tailscale_ssh_is_native_linux_baseline_and_idempotent(self):
+    def test_tailscale_ssh_is_linux_baseline_and_idempotent(self):
         self.fake("tailscale", FAKE_TAILSCALE)
         self.fake("sudo", FAKE_SUDO)
         state = Path(self.env["SSH_TEST_STATE"])
-        for profile in ("mac", "wsl", "main"):
+        result = self.run_script("run_onchange_after_24-tailscale-ssh.sh.tmpl", "mac")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse(state.exists())
+        for profile in ("wsl", "main"):
+            state.unlink(missing_ok=True)
             result = self.run_script("run_onchange_after_24-tailscale-ssh.sh.tmpl", profile)
             self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertEqual(state.exists(), profile == "main")
+            self.assertTrue(state.exists(), profile)
         # A host that already enables SSH must not need sudo on later applies.
         (self.bin / "sudo").unlink()
         result = self.run_script("run_onchange_after_24-tailscale-ssh.sh.tmpl")

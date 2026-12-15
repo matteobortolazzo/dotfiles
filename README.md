@@ -215,7 +215,7 @@ Two sessions run from the same greetd: niri for the desktop *and* for sim racing
 SSH access is part of the baseline on all native machines.
 
 Tailscale is the default remote network on every PC. `24-tailscale-ssh` enables
-Tailscale SSH on native Linux `main` hosts, including laptops; the tailnet policy
+Tailscale SSH on every Linux host, laptops and WSL included; the tailnet policy
 authorizes the caller and Linux username. Existing SSH keys stay available for
 OpenSSH over the LAN as a recovery path. Macs keep the standard Tailscale app plus
 key-based macOS Remote Login: that app cannot host Tailscale SSH. Agent forwarding
@@ -227,7 +227,7 @@ On CachyOS, two additional scripts configure OpenSSH and its firewall:
 - `27-sshd` — enables `sshd.service`. Hardening (`PasswordAuthentication no`, `PermitRootLogin no`) is written to `/etc/ssh/sshd_config.d/10-hardening.conf` **only once `~/.ssh/authorized_keys` is non-empty**. Writing it against an empty key file would lock out every remote login on a box whose whole point is being headless. Until then the script prints the `ssh-copy-id` + re-run instructions.
 - `28-firewall` — enables ufw and opens port 22 on the home LAN (`192.168.1.0/24`) and `tailscale0`, plus LocalSend and, on a `gaming` host, Sunshine's ports. Other networks use Tailscale; a different trusted LAN needs an explicit subnet rule. The SSH rule uses plain `allow`: the previous `limit` rule rejected idle sessions on their own retransmits.
 
-On macOS, `27-sshd` enables the system's Remote Login service and verifies that it is on. macOS manages allowed users in **General → Sharing → Remote Login**. The legacy WSL profile keeps its terminal setup without enabling a separate inbound SSH server.
+On macOS, `27-sshd` enables the system's Remote Login service and verifies that it is on. macOS manages allowed users in **General → Sharing → Remote Login**. WSL runs no OpenSSH server: it is reached only through Tailscale SSH, and only while the distro is running (see `docs/remote-access.md`).
 
 PostgreSQL clients (`psql`, `pg_dump`, `pg_restore`, `libpq`) and DNS tools are shared development tools. Linux installs `postgresql-libs` and `bind` from `arch-terminal.txt`; macOS installs Homebrew `libpq`, adds its binaries to the shell PATH, and uses its built-in DNS tools. No PostgreSQL server is installed or started by this change.
 

@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
-{{ if and (eq .chezmoi.os "linux") (eq .profile "main") -}}
+{{ if and (eq .chezmoi.os "linux") (eq .profile "main" "wsl") -}}
 set -euo pipefail
 
-# All native Linux PCs use Tailscale SSH. Mac Remote Login and LAN recovery
-# keep using OpenSSH keys. Tailnet SSH access rules control authorization.
+# Every Linux PC, WSL included, uses Tailscale SSH: it is how the Herdr apps
+# reach herdr-core on the host. On WSL tailscaled runs inside the distro
+# (23-tailscale), so no OpenSSH daemon or Windows port forward is involved.
+# Mac Remote Login and LAN recovery keep using OpenSSH keys. Tailnet SSH
+# access rules control authorization.
 command -v tailscale >/dev/null 2>&1 || {
   echo "Tailscale is missing; install it and rerun chezmoi apply." >&2
   exit 1
