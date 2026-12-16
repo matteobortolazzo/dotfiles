@@ -225,6 +225,7 @@ dirs rejected). Running `deckd` **as you**, not root, is what makes this work.
 ├─────────┼─────────┼─────────┼─────────┼─────────┤
 │ NIRI    │ GAME    │ GREETER │ DOWN    │ ⏻       │  row 3: actions
 │ ● on    │ hold    │ hold    │ hold    │ hold    │  all hold-only
+│hold: off│         │         │         │         │  active one toggles
 └─────────┴─────────┴─────────┴─────────┴─────────┘
 ```
 
@@ -265,10 +266,17 @@ mutates agent state.
   `desktop greeter`. The unit that owns vt1 is drawn gold (from the same list
   `desktop status` prints). `GAME` shows a streaming badge while
   `/run/user/<uid>/sunshine-stream-prep.desk-off` exists.
-- `DOWN` → `desktop down`.
+- The session key that owns vt1 **toggles**: it reads `● on` / `hold: off`,
+  and a hold on it runs `desktop down` instead of starting it again. So the
+  key you used to start niri or a game is the one that stops it. On `GAME`
+  the streaming badge replaces the `hold: off` hint; the hold still stops it.
+- `DOWN` → `desktop down`, whatever owns vt1 (gold `● tty` when nothing does).
 - All four are **hold 1.5 s**, not tap: each one ends whatever owns vt1, so a
   stray brush of the deck must not kill a game or a niri session. The hold
-  fires while the key is still down, and the key shows `…` for 5 s after.
+  fires while the key is still down, and the key shows `…` for 5 s after;
+  **a second hold during those 5 s is ignored**. Without that, holding `NIRI`
+  twice — once to start it, once more because nothing seemed to happen —
+  would see vt1 flip to niri in between and stop the session just started.
 - `⏻` → **hold 1.5 s** for a confirm page: **reboot** / **power off** /
   cancel (`systemctl reboot|poweroff`, allowed by the polkit rule). `deckd`
   times the hold from key down/up; nothing destructive is a single tap. On a

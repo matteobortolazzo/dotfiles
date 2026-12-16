@@ -1,6 +1,8 @@
 package main
 
 import (
+	"log"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -173,5 +175,84 @@ func TestDesktopModesNeedHold(t *testing.T) {
 		if ui.pending[key].IsZero() {
 			t.Errorf("key %d: hold did not start the action", key)
 		}
+	}
+}
+
+// runLog captures what -dry-run would have executed.
+func runLog(t *testing.T) *strings.Builder {
+	t.Helper()
+	var b strings.Builder
+	log.SetOutput(&b)
+	t.Cleanup(func() { log.SetOutput(os.Stderr) })
+	return &b
+}
+
+func TestActiveSessionKeyStopsIt(t *testing.T) {
+	for _, tc := range []struct {
+		key  int
+		unit string
+	}{
+		{10, "greetd-autologin@niri.service"},
+		{11, "greetd-autologin@gamescope.service"},
+		{12, "greetd.service"},
+	} {
+		ui := NewUI(true, "exa")
+		now := time.Now()
+		ui.SetStats(Stats{VT1OK: true, VT1: tc.unit}, now)
+		tiles, keys := ui.frame(now)
+		if got := lineTexts(tiles[tc.key]); got != tiles[tc.key].Lines[0].Text+"|● on|hold: off" {
+			t.Errorf("key %d tile = %q", tc.key, got)
+		}
+		out := runLog(t)
+		keys[tc.key].tap()
+		keys[tc.key].hold()
+		if got := out.String(); !strings.HasSuffix(strings.TrimSpace(got), "desktop down") || strings.Count(got, "would run") != 1 {
+			t.Errorf("key %d: hold while on ran %q, want only desktop down", tc.key, got)
+		}
+		// The other session keys still start theirs.
+		for other := 10; other <= 12; other++ {
+			if other == tc.key {
+				continue
+			}
+			if strings.Contains(lineTexts(tiles[other]), "off") {
+				t.Errorf("key %d: inactive key offers off", other)
+			}
+		}
+	}
+}
+
+func TestInactiveSessionKeyStartsIt(t *testing.T) {
+	ui := NewUI(true, "exa")
+	now := time.Now()
+	ui.SetStats(Stats{VT1OK: true}, now) // plain tty
+	_, keys := ui.frame(now)
+	out := runLog(t)
+	keys[10].hold()
+	keys[11].hold()
+	keys[13].hold()
+	got := out.String()
+	for _, want := range []string{"desktop up niri", "desktop up gamescope", "desktop down"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("missing %q in %q", want, got)
+		}
+	}
+}
+
+func TestSecondHoldWhilePendingIsIgnored(t *testing.T) {
+	ui := NewUI(true, "exa")
+	t0 := time.Now()
+	ui.SetStats(Stats{VT1OK: true}, t0)
+	out := runLog(t)
+	ui.Press(press{10, hold}, t0)
+	// vt1 flips to the session just started; a second hold inside the "…"
+	// window must not turn it straight back off.
+	ui.SetStats(Stats{VT1OK: true, VT1: "greetd-autologin@niri.service"}, t0.Add(2*time.Second))
+	ui.Press(press{10, hold}, t0.Add(3*time.Second))
+	if got := out.String(); strings.Contains(got, "desktop down") || strings.Count(got, "would run") != 1 {
+		t.Fatalf("second hold ran something: %q", got)
+	}
+	ui.Press(press{10, hold}, t0.Add(pendingShown+time.Second))
+	if got := out.String(); !strings.Contains(got, "desktop down") {
+		t.Fatalf("hold after the pending window should stop niri: %q", got)
 	}
 }

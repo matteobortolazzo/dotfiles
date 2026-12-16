@@ -440,23 +440,34 @@ func (u *UI) agentsRow(now time.Time, t *[keyCount]Tile, k *[keyCount]keyAction)
 
 func (u *UI) actionsRow(now time.Time, t *[keyCount]Tile, k *[keyCount]keyAction) {
 	s := u.stats
+	// act draws one desktop key. A session key whose unit owns vt1 toggles:
+	// its hold runs `desktop down` instead of starting it again.
 	act := func(key int, name, unit string, tint color.RGBA, args ...string) {
-		on := s.VT1OK && s.VT1 == unit
+		on := unit != "" && s.VT1OK && s.VT1 == unit
+		busy := now.Sub(u.pending[key]) < pendingShown
 		tl := tile(mid(name, cText), note("hold", cSecondary))
 		tl.Tint = tint
 		if on {
 			tl.Lines[1] = note("● on", cText)
+			tl.Lines[2] = note("hold: off", cText)
 			tl.Tint = cAccent
 			tl.Fill = cAccent
 			tl.Border = cWhite
+			args = []string{"down"}
 		}
-		if now.Sub(u.pending[key]) < pendingShown {
+		if busy {
 			tl.Lines[1] = note("…", cAccent)
 		}
 		t[key] = tl
 		// Hold, not tap: each of these kills whatever owns vt1, so a stray
-		// brush of the deck must not end a game or a niri session.
+		// brush of the deck must not end a game or a niri session. While
+		// the key still shows "…" a second hold is ignored: vt1 may have
+		// flipped to the session just started, and that hold would now
+		// stop it.
 		k[key].hold = func() {
+			if busy {
+				return
+			}
 			u.pending[key] = now
 			u.run(userTool("desktop"), args...)
 		}
