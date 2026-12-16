@@ -31,6 +31,7 @@ ConditionPathExists=/etc/greetd/autologin-%i.toml
 
 [Service]
 Type=simple
+RuntimeDirectory=greetd-autologin-%i
 ExecStart=/usr/bin/greetd --config /etc/greetd/autologin-%i.toml
 IgnoreSIGPIPE=no
 SendSIGHUP=yes

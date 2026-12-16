@@ -279,6 +279,10 @@ desktop greeter         # dux-greeter on the monitor; type the password at the d
 desktop down            # back to a plain TTY
 ```
 
+On the TUXEDO laptop, run `desktop down` from SSH or tty2 before closing the
+lid. `desktop greeter` and `desktop up niri` restore the normal lid sleep
+policy. See [TUXEDO laptop server mode](docs/headless.md#tuxedo-laptop-server-mode).
+
 `desktop greeter` is plain `systemctl start greetd`, which is useless from an SSH shell because somebody has to type a password. `desktop up` runs `greetd-autologin@<session>.service` — the same greetd, against a config whose `[initial_session]` logs straight in. That is the path couch gaming needs: Sunshine has nothing to capture until somebody is logged in, and finding that out from the sofa is the classic failure. Logging out of an autologin session drops you at dux-greeter, so the session picker is still reachable.
 
 `49-headless-boot` writes the limine entry (above the `comment: machine-id=` line, so `limine-entry-tool` does not eat it on the next kernel update), sets `default_entry` by name and `remember_last_entry: no`, and installs the autologin configs plus `system/greetd/greetd-autologin@.service`.

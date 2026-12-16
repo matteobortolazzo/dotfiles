@@ -108,6 +108,9 @@ for token in $base_cmdline; do
 	headless_cmdline="${headless_cmdline:+$headless_cmdline }$token"
 done
 headless_cmdline="$headless_cmdline systemd.unit=multi-user.target"
+if [ -f /etc/systemd/system/desktop-lid-inhibit.service ]; then
+	headless_cmdline="$headless_cmdline systemd.wants=desktop-lid-inhibit.service"
+fi
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT

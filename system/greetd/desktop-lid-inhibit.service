@@ -1,0 +1,12 @@
+[Unit]
+Description=Keep the laptop awake with the lid closed in TTY mode
+Requires=systemd-logind.service
+After=systemd-logind.service
+
+[Service]
+Type=notify
+NotifyAccess=all
+# systemd-inhibit removes NOTIFY_SOCKET from its child's environment.
+ExecStart=/usr/bin/systemd-inhibit --what=handle-lid-switch --who="desktop down" --why="Laptop is serving in TTY mode" /bin/sh -ec 'NOTIFY_SOCKET="$$1" /usr/bin/systemd-notify --ready; exec /usr/bin/sleep infinity' sh ${NOTIFY_SOCKET}
+TimeoutStartSec=15s
+Restart=on-failure

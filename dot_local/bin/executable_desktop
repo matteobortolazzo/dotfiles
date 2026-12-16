@@ -1,5 +1,5 @@
 #!/bin/sh
-# Bring the graphical session up and down on a box that boots headless.
+# Switch between a graphical session and a plain TTY.
 # See docs/headless.md; the units and greetd configs come from
 # run_once_after_49-headless-boot.sh.tmpl.
 #
@@ -11,6 +11,17 @@
 set -eu
 
 self=${0##*/}
+lid_unit=desktop-lid-inhibit.service
+
+has_lid_inhibitor() {
+    [ -f "/etc/systemd/system/$lid_unit" ]
+}
+
+restore_lid_policy() {
+    if has_lid_inhibitor; then
+        sctl stop "$lid_unit"
+    fi
+}
 
 # systemctl via polkit, else via sudo. The first attempt's stderr is dropped:
 # its only interesting failure is "access denied", and the sudo retry reports
@@ -31,9 +42,6 @@ sessions() {
     [ "$found" = 1 ] || return 1
 }
 
-# Every one of these owns vt1 and they Conflicts= each other, so starting one
-# stops the others. `down` still stops them explicitly: it is normally run over
-# SSH, where "did it really let go of the TTY" is not something you can see.
 units() {
     echo greetd.service
     sessions 2>/dev/null | while read -r name; do
@@ -46,7 +54,7 @@ usage() {
     if [ -n "$available" ]; then
         available=$(echo "$available" | sed 's/^/  /')
     else
-        available="  none — this machine is not set up for headless boot"
+        available="  none — no on-demand sessions are installed"
     fi
     cat <<EOF
 usage: $self <command>
@@ -56,7 +64,8 @@ usage: $self <command>
                  has nothing to capture until somebody is logged in.
   greeter        start dux-greeter on the monitor instead; type the password at
                  the keyboard and pick the session there.
-  down           stop whatever is running and hand vt1 back to getty.
+  down           from SSH or tty2, stop the desktop and restore the TTY login.
+                 On TUXEDO laptops, keep the machine awake with the lid closed.
   status         what owns vt1 right now, plus the logind sessions.
 
 Sessions available (/etc/greetd/autologin-<name>.toml):
@@ -73,20 +82,38 @@ case "${1-}" in
             exit 1
         fi
         sctl start "greetd-autologin@$session.service"
+        restore_lid_policy
         echo "$self: $session session starting on vt1"
         ;;
     greeter)
         sctl start greetd.service
+        restore_lid_policy
         echo "$self: dux-greeter starting on vt1"
         ;;
     down)
-        units | while read -r unit; do
-            sctl stop "$unit" 2>/dev/null || true
+        if has_lid_inhibitor; then
+            sctl start "$lid_unit"
+        fi
+        units | while IFS= read -r unit; do
+            sctl stop "$unit" || exit 1
         done
+        # niri-session starts the compositor in the user service manager.
+        # It can outlive greetd when SSH keeps that manager running.
+        if systemctl --user is-active --quiet niri.service; then
+            systemctl --user start niri-shutdown.target
+        fi
+        sctl start getty@tty1.service
         echo "$self: vt1 released, back to a plain TTY"
+        if has_lid_inhibitor; then
+            echo "$self: lid close will keep the laptop awake"
+        fi
         ;;
     status)
-        units | while read -r unit; do
+        {
+            units
+            echo getty@tty1.service
+            if has_lid_inhibitor; then echo "$lid_unit"; fi
+        } | while IFS= read -r unit; do
             printf '%-40s %s\n' "$unit" "$(systemctl is-active "$unit" || true)"
         done
         echo

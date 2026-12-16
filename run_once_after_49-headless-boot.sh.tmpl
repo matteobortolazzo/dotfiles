@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-{{ if and (eq .chezmoi.os "linux") (hasKey .chezmoi.osRelease "id") (eq .chezmoi.osRelease.id "cachyos" "arch") (eq .profile "main") (dig "headless" false .) -}}
+{{ if and (eq .chezmoi.os "linux") (hasKey .chezmoi.osRelease "id") (eq .chezmoi.osRelease.id "cachyos" "arch") (eq .profile "main") (or (dig "headless" false .) (dig "tuxedo" false .)) -}}
 set -euo pipefail
 
 # Headless boot for a box that is a dev target first and a desktop second.
@@ -30,13 +30,6 @@ set -euo pipefail
 # Re-run after editing this file (run_once only fires on first apply):
 #   chezmoi execute-template < "$(chezmoi source-path)/run_once_after_49-headless-boot.sh.tmpl" | bash
 
-esp=/boot
-if [ -r /etc/default/limine ]; then
-  value=$(grep -m1 '^[[:space:]]*ESP_PATH=' /etc/default/limine | cut -d= -f2- | tr -d '"' || true)
-  [ -n "$value" ] && esp="$value"
-fi
-conf="$esp/limine.conf"
-
 install_if_changed() {
   if ! sudo test -f "$2" || ! sudo cmp -s "$1" "$2"; then
     sudo install -Dm"${3:-0644}" -o root -g root "$1" "$2"
@@ -45,6 +38,21 @@ install_if_changed() {
   fi
   return 1
 }
+
+{{ if dig "tuxedo" false . -}}
+if install_if_changed "{{ .chezmoi.sourceDir }}/system/greetd/desktop-lid-inhibit.service" \
+    /etc/systemd/system/desktop-lid-inhibit.service; then
+  sudo systemctl daemon-reload
+fi
+{{ end -}}
+
+{{ if dig "headless" false . -}}
+esp=/boot
+if [ -r /etc/default/limine ]; then
+  value=$(grep -m1 '^[[:space:]]*ESP_PATH=' /etc/default/limine | cut -d= -f2- | tr -d '"' || true)
+  [ -n "$value" ] && esp="$value"
+fi
+conf="$esp/limine.conf"
 
 if ! command -v limine >/dev/null 2>&1 || ! sudo test -f "$conf"; then
   echo "limine not in use ($conf missing) — skipping the headless boot entry."
@@ -56,6 +64,7 @@ else
     /etc/boot/hooks/post.d/85-headless-entry 0755 || true
   sudo /etc/boot/hooks/post.d/85-headless-entry
 fi
+{{ end -}}
 
 user="${USER:-$(id -un)}"
 
@@ -89,7 +98,6 @@ fi
 
 if ! command -v greetd >/dev/null 2>&1; then
   echo "greetd not installed — skipping the on-demand session units"
-  echo "(the headless entry still works; install greetd and dux-greeter-bin for the desktop half)"
   exit 0
 fi
 
@@ -111,6 +119,7 @@ write_autologin() {
 
 [terminal]
 vt = 1
+runfile = "/run/greetd-autologin-$session/run"
 
 [default_session]
 command = "/usr/bin/dms-greeter --command niri"
@@ -133,6 +142,7 @@ if install_if_changed "{{ .chezmoi.sourceDir }}/system/greetd/greetd-autologin@.
   sudo systemctl daemon-reload
 fi
 
+{{ if dig "headless" false . -}}
 cat <<DONE
 
   Headless boot is set up. At the next reboot limine defaults to
@@ -146,4 +156,7 @@ cat <<DONE
     desktop down            back to a plain TTY
 
 DONE
+{{ else -}}
+echo "TTY mode is ready. From SSH or TTY2, run 'desktop down' to switch."
+{{ end -}}
 {{ end -}}

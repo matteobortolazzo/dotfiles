@@ -3,7 +3,22 @@
 Applies to a `profile = "main"` machine with `headless = true` — currently the
 desktop, which is a remote dev target most of the time and a sim rig / couch
 gaming host some of the time. Set up by
-`run_once_after_49-headless-boot.sh.tmpl`.
+`run_once_after_49-headless-boot.sh.tmpl`. The same script sets up on-demand
+TTY mode on TUXEDO laptops even when `headless = false`.
+
+## TUXEDO laptop server mode
+
+From SSH or tty2 (Ctrl+Alt+F2), run `desktop down`. It stops the graphical
+session, brings back the login on tty1, and keeps the laptop awake when you
+close the lid. The lid inhibitor lives in a system service, so it remains
+active after you disconnect. Check it with `desktop status`.
+
+Open the lid before running `desktop greeter` or `desktop up niri` to return
+to the desktop and restore the usual lid sleep policy. TUXEDO Control Center
+continues to manage the AC and battery performance profiles in either mode.
+With `headless = true`, the optional Limine entry also starts the inhibitor
+at boot. With `headless = false`, a reboot returns to the normal graphical
+login.
 
 ## Herdr from Android
 
