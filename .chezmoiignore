@@ -67,15 +67,19 @@ Library/Application Support/com.mitchellh.ghostty
 {{/* `[onepassword] prompt = false` on every profile, so chezmoi never runs
      `op signin` itself: `op vault list` is the real check. It passes through
      either the unlocked desktop app or an OP_SESSION_* exported by
-     `eval "$(op signin)"` in the calling shell. Bounded by GNU timeout (or
-     Homebrew's gtimeout) with stdin closed, so it never sits on a prompt.
+     `eval "$(op signin)"` in the calling shell. The first `op` call in a new
+     terminal tab (and any call after the app locks) waits on the app's
+     biometric approval dialog, so the bound must leave time to approve it:
+     5 s did not, and every fresh-tab apply skipped the secrets. The no-app /
+     no-session failures exit in milliseconds; the 60 s cap only bounds a
+     dialog nobody answers. GNU timeout (or Homebrew's gtimeout), stdin closed.
      `|| echo no` is required: output aborts on a non-zero exit. */ -}}
 {{ $opCheck := "op vault list >/dev/null" -}}
-{{ $opProbe := printf "if command -v timeout >/dev/null 2>&1; then timeout 5 sh -c '%s'; elif command -v gtimeout >/dev/null 2>&1; then gtimeout 5 sh -c '%s'; else %s; fi </dev/null >/dev/null 2>&1 && echo yes || echo no" $opCheck $opCheck $opCheck -}}
+{{ $opProbe := printf "if command -v timeout >/dev/null 2>&1; then timeout 60 sh -c '%s'; elif command -v gtimeout >/dev/null 2>&1; then gtimeout 60 sh -c '%s'; else %s; fi </dev/null >/dev/null 2>&1 && echo yes || echo no" $opCheck $opCheck $opCheck -}}
 {{ $opAuth := eq (trim (output "sh" "-c" $opProbe)) "yes" -}}
 {{ if not $opAuth -}}
 {{ if lookPath "op" -}}
-{{ warnf "1Password cannot authenticate (no reachable desktop app, no OP_SESSION_*): leaving ~/.config/environment untouched. Run `eval \"$(op signin)\" && chezmoi apply` in the same shell to refresh secrets." -}}
+{{ warnf "1Password cannot authenticate (desktop app unreachable or its approval prompt not confirmed within 60s, no OP_SESSION_*): leaving ~/.config/environment untouched. Run `eval \"$(op signin)\" && chezmoi apply` in the same shell to refresh secrets." -}}
 {{ else -}}
 {{ warnf "1Password CLI not installed: skipping ~/.config/environment. Install `op`, sign in, then re-run `chezmoi apply`." -}}
 {{ end -}}

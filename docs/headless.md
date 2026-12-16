@@ -117,9 +117,13 @@ account ("cannot connect to 1Password app, make sure it is running"); `.zshrc`
 exports `OP_BIOMETRIC_UNLOCK_ENABLED=false` whenever `$SSH_CONNECTION` is set,
 which turns the integration off for that shell.
 
-`.chezmoiignore` checks `op vault list`, bounded by `timeout 5` or Homebrew's
-`gtimeout 5`, with stdin closed and output discarded. When it fails (no app, no
-session) the guard ignores `~/.config/environment` and `~/.config/velka`, so the
+`.chezmoiignore` checks `op vault list`, bounded by `timeout 60` or Homebrew's
+`gtimeout 60`, with stdin closed and output discarded. The bound is long on
+purpose: the first `op` call in a new terminal tab, and any call after the app
+has locked, waits on the app's biometric approval dialog, and a 5-second bound
+timed out before anyone could confirm it. With no app and no session `op` fails
+in milliseconds, so the cap only matters for a dialog nobody answers. When it
+fails (no app, no session, prompt not confirmed) the guard ignores `~/.config/environment` and `~/.config/velka`, so the
 existing files are left untouched and everything after them — including the
 `run_once_after_*` scripts — still runs. A warning says so on stderr. Naming the
 file explicitly (`chezmoi apply ~/.config/environment`) reports `not managed`,
