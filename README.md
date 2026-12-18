@@ -178,6 +178,7 @@ Bootstrapped by the `run_once_after_3x/4x` scripts. Everything installs **into `
 | `34-dotnet` | .NET 11 via dotnet-install.sh | `~/.dotnet` (`$DOTNET_ROOT`) |
 | `35-npm-globals` | fnm Node LTS + global npm packages | fnm prefix |
 | `40-aspire` | Aspire CLI, standalone build | `~/.aspire/bin` |
+| `41-dash0` | Dash0 CLI from the pinned GitHub release (checksum-verified) plus its zsh completion, `wsl` only; bump `version` to upgrade, then `dash0 login` once per machine | `~/.local/bin`, `~/.oh-my-zsh/custom/completions` |
 | `43-herdr` | Herdr TUI + herdr-core (`hc`) on all profiles; desktop app on non-headless `main`, `wsl` (Start menu via WSLg) and `mac` | `~/.local/bin`; app data in `~/.local/share/herdr-app` (Linux) or `~/Applications/Herdr.app` (macOS) |
 | `44-lazyboards` | `go install` lazyboards | `~/go/bin` |
 

@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+{{ if eq .profile "wsl" -}}
+set -euo pipefail
+
+# Dash0 CLI from the GitHub release. run_onchange: bump the version to upgrade.
+# No AUR/pacman package exists; the release tarball ships the binary plus
+# completions. Login is interactive and per machine, so it is not done here:
+#   dash0 login --profile default --api-url https://api.eu-west-1.aws.dash0.com
+version=1.30.0
+
+case "$(uname -m)" in
+  x86_64) arch=amd64 ;;
+  aarch64 | arm64) arch=arm64 ;;
+  *) echo "dash0: unsupported architecture $(uname -m)" >&2; exit 1 ;;
+esac
+
+bin="$HOME/.local/bin/dash0"
+# Oh My Zsh puts $ZSH_CUSTOM/completions on fpath before compinit.
+completion="$HOME/.oh-my-zsh/custom/completions/_dash0"
+
+if [ -x "$bin" ] && "$bin" --version 2>/dev/null | grep -q "version $version " \
+    && [ -f "$completion" ]; then
+  exit 0
+fi
+
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+asset="dash0_${version}_linux_${arch}.tar.gz"
+base="https://github.com/dash0hq/dash0-cli/releases/download/v${version}"
+curl -fsSL -o "$tmp/$asset" "$base/$asset"
+curl -fsSL -o "$tmp/checksums.txt" "$base/checksums.txt"
+(cd "$tmp" && sha256sum -c --ignore-missing --status checksums.txt)
+tar -xzf "$tmp/$asset" -C "$tmp" dash0 completions/dash0.zsh
+
+install -Dm755 "$tmp/dash0" "$bin"
+install -Dm644 "$tmp/completions/dash0.zsh" "$completion"
+{{ end -}}
