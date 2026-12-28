@@ -128,7 +128,7 @@ class ConfigTests(unittest.TestCase):
                 text=True, env={**os.environ, "HOMEBREW_NO_AUTO_UPDATE": "1",
                                 "HOMEBREW_CHEZMOI_MAC_MODE": mode},
             ).splitlines())
-        self.assertTrue({"fnm", "zen", "libimobiledevice", "chezmoi"} <= selected["minimal"])
+        self.assertTrue({"fnm", "zen", "libimobiledevice", "chezmoi", "cosign"} <= selected["minimal"])
         self.assertTrue({"docker-desktop", "temurin@21", "go", "neovim"} <=
                         selected["full-dev"] - selected["minimal"])
         self.assertTrue(selected["minimal"] < selected["full-dev"])
