@@ -45,6 +45,7 @@ brew "go"
 brew "golangci-lint"
 brew "htop"
 brew "imagemagick"
+brew "kubectl"
 brew "lazydocker"
 brew "libpq"
 
