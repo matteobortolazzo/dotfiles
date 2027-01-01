@@ -181,17 +181,23 @@ class HerdrKeysTests(unittest.TestCase):
                 result = self.merge("", profile)
                 self.assertEqual(result.returncode, 0, result.stderr)
                 keys = json.loads(result.stdout)
-                self.assertEqual(keys["global"][shortcut], "tab.new")
+                self.assertEqual(keys["global"][shortcut],
+                                 {"command": "tab.new", "args": {"focus": False}})
                 self.assertEqual(keys["global"]["ctrl-s"], "mod.open:dotfiles-prefix")
                 self.assertEqual(keys["terminal"]["ctrl-s"], "mod.open:dotfiles-prefix")
 
     def test_existing_shortcuts_are_preserved_and_reapply_converges(self):
-        original = json.dumps({"global": {"ctrl-b": "my.custom.command"},
+        focused_tab = {"command": "tab.new", "args": {"focus": True}}
+        original = json.dumps({"global": {"ctrl-b": "my.custom.command",
+                                          "ctrl-shift-t": "tab.new", "alt-t": focused_tab},
                                "mod:editor": {"ctrl-s": "editor.save"}})
         result = self.merge(original)
         self.assertEqual(result.returncode, 0, result.stderr)
         keys = json.loads(result.stdout)
         self.assertEqual(keys["global"]["ctrl-b"], "my.custom.command")
+        self.assertEqual(keys["global"]["ctrl-shift-t"],
+                         {"command": "tab.new", "args": {"focus": False}})
+        self.assertEqual(keys["global"]["alt-t"], focused_tab)
         self.assertEqual(keys["mod:editor"]["ctrl-s"], "editor.save")
         self.assertEqual(keys["mod:dotfiles-prefix"]["ctrl-s"], "dotfiles-prefix.send-prefix")
         reapplied = self.merge(result.stdout)

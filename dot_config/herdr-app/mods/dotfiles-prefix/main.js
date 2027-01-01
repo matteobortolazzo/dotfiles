@@ -11,7 +11,7 @@ import { closeOverlay, focused, hc, nextCommand, props, run, theme } from "herdr
 // start a timer: the first key after Ctrl+S can take as long as you like.
 const REPEAT_MS = 500;
 const BINDINGS = [
-  ["c", "New tab", "tab.new"],
+  ["c", "New tab", "tab.new", { focus: false }],
   ["s", "New space", "space.new"],
   ["h", "Split right", "pane.split", { direction: "right" }],
   ["|", "Split right", "pane.split", { direction: "right" }],
