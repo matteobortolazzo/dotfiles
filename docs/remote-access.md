@@ -90,6 +90,25 @@ Register-ScheduledTask -TaskName 'WSL keep-alive' -Action $a -Trigger $t -Settin
 
 The Windows host must also be awake; a sleeping laptop is unreachable.
 
+### WSLg invisible windows (`[WARN:COPY MODE]`)
+
+If a GUI app like Herdr only shows a blank taskbar preview titled
+`[WARN:COPY MODE]` and no visible window, WSLg's Weston failed its first
+`/mnt/shared_memory` allocation after a distro stop/restart and fell back to
+copy mode (`microsoft/wslg#1456`, `microsoft/openvmm#4274`). Confirm with:
+
+```sh
+grep use_gfxredir /mnt/wslg/weston.log   # broken when = 0
+```
+
+Restart Weston in the WSLg system distro using the `wslg-fix` zsh helper (or
+run `wsl --shutdown` from PowerShell), verify `use_gfxredir = 1`, and relaunch
+the app:
+
+```sh
+wslg-fix
+```
+
 ## First connection: host key prompt
 
 The first SSH connection to each host (from `ssh`, `hc` or the Herdr apps)

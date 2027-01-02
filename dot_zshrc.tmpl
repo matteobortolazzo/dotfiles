@@ -187,3 +187,10 @@ codex() {
     command codex "$@"
 }
 {{ end -}}
+{{ if eq .profile "wsl" }}
+# Work around WSLg invisible GUI windows ([WARN:COPY MODE] / use_gfxredir = 0;
+# microsoft/wslg#1456) by restarting Weston in the WSLg system distro.
+wslg-fix() {
+    /mnt/c/Windows/System32/wsl.exe -d "${WSL_DISTRO_NAME:?}" --system -- sh -c 'kill $(pgrep -x weston)'
+}
+{{ end -}}
